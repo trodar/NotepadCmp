@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -156,7 +157,7 @@ fun NoteEditorScreen(
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = if (isDefaultBg) MaterialTheme.colorScheme.background else noteBgColor,
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             if (!isTopBarPinnedHidden) {
@@ -190,12 +191,15 @@ fun NoteEditorScreen(
             }
         }
     ) { padding ->
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .consumeWindowInsets(padding)
         ) {
+            val toolbarHeightDp = with(density) { toolbarHeightPx.toDp() }
+            val minEditorHeight = (maxHeight - toolbarHeightDp).coerceAtLeast(200.dp)
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -233,7 +237,7 @@ fun NoteEditorScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .defaultMinSize(minHeight = 200.dp)
+                        .defaultMinSize(minHeight = minEditorHeight)
                         .background(
                             color = if (isDefaultBg) MaterialTheme.colorScheme.surface else noteBgColor
                         )
@@ -249,7 +253,7 @@ fun NoteEditorScreen(
                         state = viewModel.richTextState,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = 200.dp)
+                            .defaultMinSize(minHeight = minEditorHeight)
                             .focusRequester(focusRequester),
                         colors = RichTextEditorDefaults.richTextEditorColors(
                             containerColor = Color.Transparent,
