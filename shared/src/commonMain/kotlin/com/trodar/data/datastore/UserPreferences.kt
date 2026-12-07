@@ -18,7 +18,9 @@ enum class AppThemeProto {
     @ProtoNumber(4)
     THEME_BLUE,
     @ProtoNumber(5)
-    THEME_YELLOW
+    THEME_YELLOW,
+    @ProtoNumber(6)
+    THEME_WHITE
 }
 
 @OptIn(ExperimentalSerializationApi::class)

@@ -9,6 +9,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.trodar.notead.di.initKoin
 import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.GlobalContext
 
 class MainActivity : ComponentActivity() {
 
@@ -23,12 +24,10 @@ class MainActivity : ComponentActivity() {
             !isDataReady
         }
 
-        try {
+        if (GlobalContext.getOrNull() == null) {
             initKoin {
                 androidContext(this@MainActivity)
             }
-        } catch (_: Exception) {
-            // Already started
         }
 
         setContent {

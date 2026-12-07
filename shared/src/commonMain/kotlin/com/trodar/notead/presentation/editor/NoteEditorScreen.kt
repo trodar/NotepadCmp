@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -59,6 +58,10 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.runtime.DisposableEffect
 
 private class TextLayoutHolder {
     var layoutResult: TextLayoutResult? = null
@@ -83,6 +86,19 @@ fun NoteEditorScreen(
 
     val density = LocalDensity.current
     val imeBottom = WindowInsets.ime.getBottom(density)
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                viewModel.saveNow()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     val noteBgColorInt = note?.bgColor ?: Note.DEFAULT_BG_COLOR
     val isDefaultBg = noteBgColorInt == 0 || noteBgColorInt == Note.DEFAULT_BG_COLOR
@@ -174,13 +190,12 @@ fun NoteEditorScreen(
             }
         }
     ) { padding ->
-        BoxWithConstraints(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .consumeWindowInsets(padding)
         ) {
-            val minHeight = maxHeight
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -218,7 +233,7 @@ fun NoteEditorScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .defaultMinSize(minHeight = minHeight)
+                        .defaultMinSize(minHeight = 200.dp)
                         .background(
                             color = if (isDefaultBg) MaterialTheme.colorScheme.surface else noteBgColor
                         )
@@ -234,7 +249,7 @@ fun NoteEditorScreen(
                         state = viewModel.richTextState,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = minHeight)
+                            .defaultMinSize(minHeight = 200.dp)
                             .focusRequester(focusRequester),
                         colors = RichTextEditorDefaults.richTextEditorColors(
                             containerColor = Color.Transparent,

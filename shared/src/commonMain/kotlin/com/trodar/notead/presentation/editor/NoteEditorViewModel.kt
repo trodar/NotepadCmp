@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
@@ -39,6 +41,8 @@ class NoteEditorViewModel(
     private var lastSavedContent: String = ""
     private var isLoaded: Boolean = false
     private var autoSaveJob: Job? = null
+    private var saveJob: Job? = null
+    private val saveMutex = Mutex()
 
     init {
         savedStateHandle["note_id"] = effectiveNoteId
@@ -112,6 +116,7 @@ class NoteEditorViewModel(
 
     fun saveNow() {
         autoSaveJob?.cancel()
+        autoSaveJob = null
 
         val currentContent = richTextState.toHtml()
         val currentNote = _note.value ?: Note(
@@ -120,37 +125,50 @@ class NoteEditorViewModel(
             updatedAt = Clock.System.now().toEpochMilliseconds()
         )
 
-        viewModelScope.launch {
-            withContext(NonCancellable) {
-                if (isTextBlank(currentContent)) {
-                    if (currentNote.id > 0) {
-                        repository.deleteNote(currentNote.id)
-                        _note.value = currentNote.copy(id = 0)
+        saveJob = viewModelScope.launch {
+            saveMutex.withLock {
+                withContext(NonCancellable) {
+                    if (isTextBlank(currentContent)) {
+                        if (currentNote.id > 0) {
+                            repository.deleteNote(currentNote.id)
+                            _note.value = currentNote.copy(id = 0)
+                        }
+                        lastSavedContent = currentContent
+                        _isModified.value = false
+                    } else {
+                        val savedId = repository.saveNoteWithContent(currentNote, currentContent)
+                        val now = Clock.System.now().toEpochMilliseconds()
+                        _note.value = currentNote.copy(
+                            id = savedId,
+                            title = extractPlainText(currentContent).take(20),
+                            createdAt = if (currentNote.id == 0L) now else currentNote.createdAt,
+                            updatedAt = now
+                        )
+                        lastSavedContent = currentContent
+                        _isModified.value = false
                     }
-                    lastSavedContent = currentContent
-                    _isModified.value = false
-                } else {
-                    val savedId = repository.saveNoteWithContent(currentNote, currentContent)
-                    val updatedNoteWithText = repository.getNoteWithText(savedId)
-                    if (updatedNoteWithText != null) {
-                        _note.value = updatedNoteWithText.note
-                    }
-                    lastSavedContent = currentContent
-                    _isModified.value = false
                 }
             }
         }
     }
 
-    private fun isTextBlank(html: String): Boolean {
-        val cleanText = html
-            .replace(Regex("<[^>]*>"), "")
-            .replace("&nbsp;", " ")
-            .replace("&amp;", "&")
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace(Regex("\\s+"), " ")
-            .trim()
-        return cleanText.isBlank()
+    companion object {
+        private val HTML_TAG_REGEX = Regex("<[^>]*>")
+        private val MULTI_SPACE_REGEX = Regex("\\s+")
+
+        private fun isTextBlank(html: String): Boolean {
+            return extractPlainText(html).isBlank()
+        }
+
+        private fun extractPlainText(html: String): String {
+            return html
+                .replace(HTML_TAG_REGEX, "")
+                .replace("&nbsp;", " ")
+                .replace("&amp;", "&")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace(MULTI_SPACE_REGEX, " ")
+                .trim()
+        }
     }
 }

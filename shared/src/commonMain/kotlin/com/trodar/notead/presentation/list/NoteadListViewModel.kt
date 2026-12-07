@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 
 sealed interface PendingDeletion {
     val id: Long
@@ -55,17 +56,19 @@ class NoteadListViewModel(
 
     private val _customBackgroundRefresh = MutableStateFlow(0)
 
-    val customBackgrounds: StateFlow<List<Pair<String, ByteArray>>> = combine(currentTheme, _customBackgroundRefresh) { theme, _ ->
-        customBackgroundStorage.getCustomBackgrounds(theme.name)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val customBackgrounds: StateFlow<List<Pair<String, ByteArray>>> =
+        combine(currentTheme, _customBackgroundRefresh) { theme, _ ->
+            customBackgroundStorage.getCustomBackgrounds(theme.name)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val currentCustomBackgroundBytes: StateFlow<ByteArray?> = combine(currentTheme, selectedBackgroundId, _customBackgroundRefresh) { theme, bgId, _ ->
-        if (bgId.startsWith("custom_")) {
-            customBackgroundStorage.getCustomBackground(theme.name, bgId)
-        } else {
-            null
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    val currentCustomBackgroundBytes: StateFlow<ByteArray?> =
+        combine(customBackgrounds, selectedBackgroundId) { backgrounds, bgId ->
+            if (bgId.startsWith("custom_")) {
+                backgrounds.firstOrNull { (name, _) -> name == bgId }?.second
+            } else {
+                null
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun setTheme(theme: AppTheme) {
         viewModelScope.launch {
@@ -107,7 +110,7 @@ class NoteadListViewModel(
 
     val parentId: StateFlow<Long?> = _folderStack
         .map { it.last() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val currentFolderName: StateFlow<String> = parentId
         .flatMapLatest { id ->
@@ -117,11 +120,11 @@ class NoteadListViewModel(
                 repository.observeFolder(id).map { it?.name?.ifBlank { "Папка" } ?: "Папка" }
             }
         }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, "Блокнот")
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "Блокнот")
 
     val canNavigateBack: StateFlow<Boolean> = _folderStack
         .map { it.size > 1 }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     private val _isInitialDataLoaded = MutableStateFlow(false)
     val isInitialDataLoaded: StateFlow<Boolean> = _isInitialDataLoaded.asStateFlow()
@@ -154,7 +157,7 @@ class NoteadListViewModel(
         initialValue = emptyList()
     )
 
-    fun navigateToFolder(folderId: Long?, folderName: String = "") {
+    fun navigateToFolder(folderId: Long?) {
         commitPendingDeletion()
         _folderStack.update { stack -> stack + folderId }
     }
@@ -213,7 +216,7 @@ class NoteadListViewModel(
         _pendingDeletion.value = pending
 
         pendingDeleteJob = viewModelScope.launch {
-            delay(15_000L)
+            delay(15_000L.milliseconds)
             commitPendingDeletionInternal()
         }
     }

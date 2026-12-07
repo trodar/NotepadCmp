@@ -91,6 +91,20 @@ private val YellowColorScheme = lightColorScheme(
     onSurface = Color(0xFF1C1B1F)
 )
 
+// 7. Белый (White / Светлая тема)
+private val WhiteColorScheme = lightColorScheme(
+    primary = Color(0xFF616161),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFF5F5F5),
+    onPrimaryContainer = Color(0xFF212121),
+    secondary = Color(0xFF757575),
+    onSecondary = Color.White,
+    background = Color(0xFFFFFFFF),
+    onBackground = Color(0xFF212121),
+    surface = Color.White,
+    onSurface = Color(0xFF212121)
+)
+
 @Composable
 fun NoteadTheme(
     appTheme: AppTheme = AppTheme.GREEN,
@@ -103,6 +117,7 @@ fun NoteadTheme(
         AppTheme.PURPLE -> PurpleColorScheme
         AppTheme.BLUE -> BlueColorScheme
         AppTheme.YELLOW -> YellowColorScheme
+        AppTheme.WHITE -> WhiteColorScheme
     }
 
     MaterialTheme(

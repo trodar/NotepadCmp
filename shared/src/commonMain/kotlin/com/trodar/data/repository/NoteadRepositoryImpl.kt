@@ -78,16 +78,21 @@ class NoteadRepositoryImpl(
 
     private fun extractPlainText(html: String): String {
         return html
-            .replace(Regex("<[^>]*>"), "")
+            .replace(HTML_TAG_REGEX, "")
             .replace("&nbsp;", " ")
             .replace("&amp;", "&")
             .replace("&lt;", "<")
             .replace("&gt;", ">")
-            .replace(Regex("\\s+"), " ")
+            .replace(MULTI_SPACE_REGEX, " ")
             .trim()
     }
 
     override suspend fun deleteNote(noteId: Long) = withContext(Dispatchers.IO) {
         noteDao.deleteNoteById(noteId)
+    }
+
+    private companion object {
+        val HTML_TAG_REGEX = Regex("<[^>]*>")
+        val MULTI_SPACE_REGEX = Regex("\\s+")
     }
 }

@@ -50,6 +50,7 @@ private fun AppThemeProto.toAppTheme(): AppTheme = when (this) {
     AppThemeProto.THEME_PURPLE -> AppTheme.PURPLE
     AppThemeProto.THEME_BLUE -> AppTheme.BLUE
     AppThemeProto.THEME_YELLOW -> AppTheme.YELLOW
+    AppThemeProto.THEME_WHITE -> AppTheme.WHITE
 }
 
 private fun AppTheme.toProto(): AppThemeProto = when (this) {
@@ -59,4 +60,5 @@ private fun AppTheme.toProto(): AppThemeProto = when (this) {
     AppTheme.PURPLE -> AppThemeProto.THEME_PURPLE
     AppTheme.BLUE -> AppThemeProto.THEME_BLUE
     AppTheme.YELLOW -> AppThemeProto.THEME_YELLOW
+    AppTheme.WHITE -> AppThemeProto.THEME_WHITE
 }

@@ -181,6 +181,13 @@ fun SettingsDrawerContent(
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            val visibleThemes = remember {
+                AppTheme.entries.filter { it != AppTheme.WHITE }
+            }
+            val themeRows = remember(visibleThemes) {
+                visibleThemes.chunked(3)
+            }
+
             // Theme Circles Grid (2 rows of 3 circles)
             Column(
                 modifier = Modifier
@@ -188,7 +195,7 @@ fun SettingsDrawerContent(
                     .padding(horizontal = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                AppTheme.entries.chunked(3).forEach { rowThemes ->
+                themeRows.forEach { rowThemes ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -203,6 +210,7 @@ fun SettingsDrawerContent(
                                 AppTheme.PURPLE -> Color(0xFF673AB7)
                                 AppTheme.BLUE -> Color(0xFF0288D1)
                                 AppTheme.YELLOW -> Color(0xFFFBC02D)
+                                AppTheme.WHITE -> Color(0xFFFFFFFF)
                             }
 
                             Box(
@@ -215,7 +223,9 @@ fun SettingsDrawerContent(
                                         shape = CircleShape
                                     )
                                     .clip(CircleShape)
-                                    .clickable { onSelectTheme(theme) }
+                                    .clickable {
+                                        onSelectTheme(if (currentTheme == theme) AppTheme.WHITE else theme)
+                                    }
                             )
                         }
                     }
@@ -258,15 +268,21 @@ fun SettingsDrawerContent(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            val bgOptions = buildList {
-                add(BackgroundOption.None)
-                for (i in 1..6) {
-                    add(BackgroundOption.Preset(i))
+            val bgOptions = remember(customBackgrounds) {
+                buildList {
+                    add(BackgroundOption.None)
+                    for (i in 1..7) {
+                        add(BackgroundOption.Preset(i))
+                    }
+                    for ((fileName, bytes) in customBackgrounds) {
+                        add(BackgroundOption.Custom(fileName, bytes))
+                    }
+                    add(BackgroundOption.AddNew)
                 }
-                for ((fileName, bytes) in customBackgrounds) {
-                    add(BackgroundOption.Custom(fileName, bytes))
-                }
-                add(BackgroundOption.AddNew)
+            }
+
+            val bgOptionRows = remember(bgOptions) {
+                bgOptions.chunked(3)
             }
 
             LazyColumn(
@@ -277,7 +293,10 @@ fun SettingsDrawerContent(
                     .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(bgOptions.chunked(3)) { rowItems ->
+                items(
+                    items = bgOptionRows,
+                    key = { row -> row.joinToString("-") { it.id } }
+                ) { rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -296,7 +315,7 @@ fun SettingsDrawerContent(
                                         shape = itemShape
                                     )
                                     .clip(itemShape)
-                                    .background(Color(0xFF2B2B2B))
+                                    .background(MaterialTheme.colorScheme.primaryContainer)
                                     .clickable {
                                         when (option) {
                                             is BackgroundOption.AddNew -> onPickCustomBackground()
@@ -314,14 +333,14 @@ fun SettingsDrawerContent(
                                             Icon(
                                                 imageVector = Icons.Default.Block,
                                                 contentDescription = "Без фона",
-                                                tint = Color.White.copy(alpha = 0.7f),
+                                                tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                                                 modifier = Modifier.size(24.dp)
                                             )
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(
                                                 text = "Без фона",
                                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                                                color = Color.White.copy(alpha = 0.8f)
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer
                                             )
                                         }
                                     }
@@ -337,7 +356,7 @@ fun SettingsDrawerContent(
                                         }
                                     }
                                     is BackgroundOption.Custom -> {
-                                        val bitmap = remember(option.bytes) {
+                                        val bitmap = remember(option.fileName) {
                                             option.bytes.toImageBitmap()
                                         }
                                         Image(
@@ -371,14 +390,14 @@ fun SettingsDrawerContent(
                                             Icon(
                                                 imageVector = Icons.Default.Add,
                                                 contentDescription = "Добавить фон",
-                                                tint = Color.White.copy(alpha = 0.7f),
+                                                tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                                                 modifier = Modifier.size(24.dp)
                                             )
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(
                                                 text = "Свой фон",
                                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                                                color = Color.White.copy(alpha = 0.8f)
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer
                                             )
                                         }
                                     }

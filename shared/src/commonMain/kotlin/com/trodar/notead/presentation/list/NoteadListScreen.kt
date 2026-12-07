@@ -81,6 +81,7 @@ import com.trodar.notead.presentation.theme.defaultTopAppBarColors
 import com.trodar.util.rememberOpenFileLauncher
 import com.trodar.util.rememberSaveFileLauncher
 import com.trodar.util.toImageBitmap
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import notead.shared.generated.resources.Res
 import notead.shared.generated.resources.flower4
@@ -143,7 +144,7 @@ fun NoteadListScreen(
     }
 
     val bgIndex = selectedBackgroundId.toIntOrNull()
-    val bgResource = if (bgIndex != null && bgIndex in 1..6) currentTheme.getBackgroundResource(bgIndex) else null
+    val bgResource = if (bgIndex != null && bgIndex in 1..7) currentTheme.getBackgroundResource(bgIndex) else null
 
     val openBackgroundLauncher = rememberOpenFileLauncher { bytes ->
         if (bytes != null && bytes.isNotEmpty()) {
@@ -297,12 +298,21 @@ fun NoteadListScreen(
                     contentPadding = padding,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(items, key = {
-                        when (it) {
-                            is FolderOrNote.FolderItem -> "folder_${it.folder.id}"
-                            is FolderOrNote.NoteItem -> "note_${it.note.id}"
+                    items(
+                        items = items,
+                        key = {
+                            when (it) {
+                                is FolderOrNote.FolderItem -> "folder_${it.folder.id}"
+                                is FolderOrNote.NoteItem -> "note_${it.note.id}"
+                            }
+                        },
+                        contentType = {
+                            when (it) {
+                                is FolderOrNote.FolderItem -> "folder"
+                                is FolderOrNote.NoteItem -> "note"
+                            }
                         }
-                    }) { item ->
+                    ) { item ->
                         SwipeToDeleteItem(
                             itemKey = when (item) {
                                 is FolderOrNote.FolderItem -> item.folder.id
@@ -319,7 +329,7 @@ fun NoteadListScreen(
                                             .fillMaxWidth()
                                             .combinedClickable(
                                                 onClick = {
-                                                    viewModel.navigateToFolder(item.folder.id, item.folder.name)
+                                                    viewModel.navigateToFolder(item.folder.id)
                                                 },
                                                 onLongClick = {
                                                     viewModel.commitPendingDeletion()
@@ -621,8 +631,10 @@ private fun SwipeToDeleteItem(
             modifier = Modifier
                 .offset { IntOffset(offsetX.value.roundToInt(), 0) }
                 .pointerInput(itemKey) {
+                    var dragJob: Job? = null
                     detectHorizontalDragGestures(
                         onDragEnd = {
+                            dragJob?.cancel()
                             val finalOffset = offsetX.value
                             coroutineScope.launch {
                                 offsetX.animateTo(
@@ -635,13 +647,15 @@ private fun SwipeToDeleteItem(
                             }
                         },
                         onDragCancel = {
+                            dragJob?.cancel()
                             coroutineScope.launch {
                                 offsetX.animateTo(0f, animationSpec = tween(durationMillis = 200))
                             }
                         },
                         onHorizontalDrag = { _, dragAmount ->
-                            coroutineScope.launch {
-                                val newOffset = (offsetX.value + dragAmount).coerceAtMost(0f)
+                            val newOffset = (offsetX.value + dragAmount).coerceAtMost(0f)
+                            dragJob?.cancel()
+                            dragJob = coroutineScope.launch {
                                 offsetX.snapTo(newOffset)
                             }
                         }
