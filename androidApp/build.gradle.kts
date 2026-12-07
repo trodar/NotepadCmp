@@ -24,7 +24,11 @@ dependencies {
 
 android {
     namespace = "com.trodar.notead"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.trodar.notead"
